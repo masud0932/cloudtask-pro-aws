@@ -2,6 +2,18 @@
 
 CloudTask Pro is a task management app for organizing projects, managing tasks, and viewing dashboard metrics. I provisioned its AWS infrastructure with Terraform and built a Jenkins pipeline that deploys the React frontend and Dockerized Node.js API on every push to GitHub.
 
+## Engineering highlights
+
+- **Repeatable AWS infrastructure.** I used Terraform to provision the three-tier environment, with an internet-facing load balancer routing API requests to an EC2 Auto Scaling group and PostgreSQL running in private subnets.
+- **Automated frontend and backend releases.** I built a Jenkins pipeline that deploys the frontend to S3, invalidates the CloudFront cache, and uses AWS Systems Manager to roll out the Docker image to EC2.
+- **Runtime credentials and monitoring.** I used IAM roles and AWS Secrets Manager to manage credential access, and CloudWatch alarms with SNS to surface operational issues.
+
+## Deployment verification
+
+- Verified that the frontend loaded through CloudFront and could call the backend API through the load balancer.
+- Confirmed healthy load balancer targets, a running API container, and PostgreSQL connectivity.
+- Confirmed successful Systems Manager deployment execution and checked CloudWatch logs and alarms.
+
 ## Architecture
 
 ```mermaid
@@ -89,12 +101,6 @@ Security groups restrict traffic between the load balancer, application instance
 A GitHub webhook triggers the Jenkins pipeline. Jenkins builds and syncs the frontend to S3, then invalidates the CloudFront cache. It builds and publishes the backend image to Docker Hub and uses AWS Systems Manager Run Command to deploy the image to the EC2 application instances.
 
 ![Jenkins pipeline execution](screenshots/jenkins-pipeline.jpg)
-
-## Deployment verification
-
-- Verified that the frontend loaded through CloudFront and could call the backend API through the load balancer.
-- Confirmed healthy load balancer targets, a running API container, and PostgreSQL connectivity.
-- Confirmed successful Systems Manager deployment execution and checked CloudWatch logs and alarms.
 
 ## Run locally
 
