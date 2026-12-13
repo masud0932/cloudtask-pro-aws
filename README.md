@@ -96,7 +96,6 @@ flowchart TB
 
     subgraph AWS["AWS application runtime"]
         %% Invisible spacer widens the runtime box.
-        RuntimeSpacer["CloudTask Pro AWS application runtime with frontend delivery, public load balancing, and private application and database tiers"]
         RuntimeSpacer ~~~ CF
         CF["Amazon CloudFront"] -->|Fetches frontend files| S3["Amazon S3 · React frontend"]
 
