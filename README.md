@@ -88,60 +88,70 @@ flowchart TB
     style VPC fill:#F0FDFA,stroke:#0F766E,color:#134E4A,stroke-dasharray:5 3
     style OPS fill:#FFFBEB,stroke:#B45309,color:#451A03
 ```
-## Architecture
-
-### Application traffic
-
-The browser loads the React dashboard through CloudFront and calls the Node.js API through the load balancer.
+## Architecture and Deployment
 
 ```mermaid
-flowchart TD
-    User["User browser"]
-    CF["CloudFront"]
-    S3["S3 · React dashboard"]
-    ALB["Application Load Balancer"]
-    API["EC2 Auto Scaling · Node.js API"]
-    DB["RDS PostgreSQL · Private subnets"]
+flowchart TB
+    TF["Terraform · Provisions AWS infrastructure"]
 
-    User -->|Loads dashboard| CF --> S3
-    User -->|Calls API| ALB --> API --> DB
+    subgraph DELIVERY["CI/CD deployment"]
+        GH["GitHub push"] -->|Webhook| J["Jenkins on EC2"]
+        J -->|Publishes API image| DH["Docker Hub"]
+        J -->|Starts backend deployment| SSM["AWS Systems Manager"]
+    end
 
-    classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#172554
-    classDef backend fill:#D1FAE5,stroke:#059669,color:#022C22
-    classDef database fill:#FEF3C7,stroke:#B45309,color:#451A03
+    subgraph AWS["AWS application runtime"]
+        direction TB
+        U["User browser"]
+        CF["CloudFront"]
+        S3["S3 · React frontend"]
 
-    class CF,S3 frontend
-    class ALB,API backend
-    class DB database
+        subgraph VPC["AWS VPC"]
+            ALB["Application Load Balancer"]
+            API["EC2 Auto Scaling · Dockerized Node.js API"]
+            DB["RDS PostgreSQL · Private subnets"]
+            ALB --> API --> DB
+        end
+
+        U -->|Loads dashboard| CF --> S3
+        U -->|Calls API| ALB
+    end
+
+    subgraph OPS["Security and monitoring"]
+        SM["AWS Secrets Manager"]
+        CW["Amazon CloudWatch"] -->|Alarm notifications| SNS["Amazon SNS"]
+    end
+
+    TF -.->|Provisions networking, compute, and storage| AWS
+    J -->|Uploads frontend build| S3
+    J -->|Invalidates cache| CF
+    SSM -->|Runs deployment command| API
+    API -->|Pulls published image| DH
+    API -->|Retrieves credentials| SM
+    API -->|Sends logs| CW
+
+    classDef provision fill:#EDE9FE,stroke:#7C3AED,color:#2E1065
+    classDef delivery fill:#DBEAFE,stroke:#2563EB,color:#172554
+    classDef runtime fill:#DCFCE7,stroke:#15803D,color:#14532D
+    classDef ops fill:#FEF3C7,stroke:#B45309,color:#451A03
+
+    class TF provision
+    class GH,J,DH,SSM delivery
+    class U,CF,S3,ALB,API,DB runtime
+    class SM,CW,SNS ops
+
+    style DELIVERY fill:#EFF6FF,stroke:#2563EB,color:#172554
+    style AWS fill:#F0FDF4,stroke:#15803D,color:#14532D
+    style VPC fill:#FFFFFF,stroke:#15803D,color:#14532D,stroke-dasharray:4 3
+    style OPS fill:#FFFBEB,stroke:#B45309,color:#451A03
 ```
 
-**Terraform** provisions the AWS infrastructure. The API retrieves credentials from **Secrets Manager**, and **CloudWatch** monitors the deployment and sends alarm notifications through **SNS**.
+**Purple** · Terraform provisioning  
+**Blue** · CI/CD deployment  
+**Green** · User traffic and application runtime  
+**Amber** · Security and monitoring
 
-### Deployment pipeline
-
-A push to GitHub triggers Jenkins. The pipeline builds the frontend and backend, then deploys each to its AWS destination.
-
-```mermaid
-flowchart TD
-    GitHub["GitHub push"] --> Jenkins["Jenkins pipeline"]
-
-    Jenkins -->|Frontend build| S3["S3 · Upload files"]
-    S3 --> CF["CloudFront · Invalidate cache"]
-
-    Jenkins -->|Backend image| Hub["Docker Hub · Publish image"]
-    Hub --> SSM["AWS Systems Manager · Run deployment"]
-    SSM --> EC2["EC2 · Pull image and restart API container"]
-
-    classDef trigger fill:#EDE9FE,stroke:#7C3AED,color:#2E1065
-    classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#172554
-    classDef backend fill:#D1FAE5,stroke:#059669,color:#022C22
-
-    class GitHub,Jenkins trigger
-    class S3,CF frontend
-    class Hub,SSM,EC2 backend
-```
-
-See the [deployment guide](docs/deployment.md) for provisioning, Jenkins setup, and verification.
+See the [deployment guide](docs/deployment.md) for Terraform setup, Jenkins configuration, and deployment verification.
 
 ## CI/CD
 
