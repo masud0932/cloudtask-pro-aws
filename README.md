@@ -219,6 +219,80 @@ flowchart TB
 
 See the [deployment guide](docs/deployment.md) for Terraform setup, Jenkins configuration, and deployment verification.
 
+## Architecture and Deployment
+
+```mermaid
+flowchart TB
+    U["User browser"]
+    TF["Terraform · AWS infrastructure"]
+
+    subgraph DELIVERY["CI/CD deployment"]
+        GH["GitHub push"] -->|Webhook| J["Jenkins on EC2"]
+        J -->|Publishes API image| DH["Docker Hub"]
+        J -->|Starts backend deployment| SSM["AWS Systems Manager"]
+    end
+
+    subgraph AWS["AWS application runtime"]
+        CF["Amazon CloudFront"] -->|Fetches frontend files| S3["Amazon S3 · React frontend"]
+
+        subgraph VPC["AWS VPC"]
+            subgraph PUBLIC["Public subnets"]
+                ALB["Internet-facing Application Load Balancer"]
+            end
+
+            subgraph PRIVATE["Private subnets"]
+                API["EC2 Auto Scaling · Dockerized Node.js API"]
+                DB["Amazon RDS for PostgreSQL"]
+                API -->|Reads and writes data| DB
+            end
+
+            ALB -->|Routes API requests| API
+        end
+    end
+
+    subgraph OPS["Security and monitoring"]
+        SM["AWS Secrets Manager"]
+        CW["Amazon CloudWatch"] -->|Alarm notifications| SNS["Amazon SNS"]
+    end
+
+    U -->|Loads dashboard| CF
+    U -->|Calls API| ALB
+
+    TF -.->|Provisions AWS resources| AWS
+    J -->|Uploads frontend build| S3
+    J -->|Invalidates cache| CF
+    SSM -->|Runs deployment command| API
+    API -->|Pulls published image| DH
+    API -->|Retrieves credentials| SM
+    API -->|Sends logs| CW
+
+    classDef user fill:#F8FAFC,stroke:#64748B,color:#0F172A
+    classDef provision fill:#EDE9FE,stroke:#7C3AED,color:#2E1065
+    classDef delivery fill:#DBEAFE,stroke:#2563EB,color:#172554
+    classDef runtime fill:#DCFCE7,stroke:#15803D,color:#14532D
+    classDef ops fill:#FEF3C7,stroke:#B45309,color:#451A03
+
+    class U user
+    class TF provision
+    class GH,J,DH,SSM delivery
+    class CF,S3,ALB,API,DB runtime
+    class SM,CW,SNS ops
+
+    style DELIVERY fill:#EFF6FF,stroke:#2563EB,color:#172554
+    style AWS fill:#F0FDF4,stroke:#15803D,color:#14532D
+    style VPC fill:#FFFFFF,stroke:#15803D,color:#14532D,stroke-dasharray:4 3
+    style PUBLIC fill:#F0FDFA,stroke:#0D9488,color:#134E4A
+    style PRIVATE fill:#ECFDF5,stroke:#047857,color:#064E3B
+    style OPS fill:#FFFBEB,stroke:#B45309,color:#451A03
+```
+
+**Purple** · Terraform provisioning  
+**Blue** · CI/CD deployment  
+**Green** · Application runtime  
+**Amber** · Security and monitoring
+
+See the [deployment guide](docs/deployment.md) for Terraform setup, Jenkins configuration, and deployment verification.
+
 ## CI/CD
 
 A GitHub webhook triggers the Jenkins pipeline. Jenkins builds and syncs the frontend to S3, then invalidates the CloudFront cache. It builds and publishes the backend image to Docker Hub and uses AWS Systems Manager Run Command to deploy the image to the EC2 application instances.
