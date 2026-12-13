@@ -73,6 +73,7 @@ flowchart TB
     style PUBLIC fill:#FFF1F2,stroke:#BE123C,color:#881337,stroke-width:2px
     style PRIVATE fill:#F1F5F9,stroke:#475569,color:#1E293B,stroke-width:2px
     style OPS fill:#FFFBEB,stroke:#B45309,color:#451A03
+    style RuntimeSpacer fill:transparent,stroke:transparent,color:transparent
 ```
 
 **Purple** · Terraform provisioning  
@@ -80,7 +81,6 @@ flowchart TB
 **Green** · Application runtime  
 **Amber** · Security and monitoring
 
-See the [deployment guide](docs/deployment.md) for Terraform setup, Jenkins configuration, and deployment verification.
 
 ## CI/CD
 
