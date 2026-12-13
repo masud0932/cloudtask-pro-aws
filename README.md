@@ -2,7 +2,7 @@
 
 CloudTask Pro is a task management app for organizing projects, managing tasks, and viewing dashboard metrics. I provisioned its AWS infrastructure with Terraform and built a Jenkins pipeline that deploys the React frontend and Dockerized Node.js API on every push to GitHub.
 
-## Architecture and Deployment
+## Architecture
 
 ```mermaid
 flowchart TB
@@ -81,6 +81,78 @@ flowchart TB
 **Green** · Application runtime  
 **Amber** · Security and monitoring
 
+## Architecture
+
+```mermaid
+flowchart TB
+    U["User browser"]
+    TF["Terraform · AWS infrastructure"]
+
+    subgraph DELIVERY["CI/CD deployment"]
+        GH["GitHub push"] -->|Webhook| J["Jenkins on EC2"]
+        J -->|Publishes API image| DH["Docker Hub"]
+        J -->|Starts backend deployment| SSM["AWS Systems Manager"]
+    end
+
+    subgraph AWS["AWS application runtime"]
+        %% Invisible spacer widens the runtime box.
+        RuntimeSpacer["CloudTask Pro AWS application runtime with frontend delivery, public load balancing, and private application and database tiers"]
+        RuntimeSpacer ~~~ CF
+        CF["Amazon CloudFront"] -->|Fetches frontend files| S3["Amazon S3 · React frontend"]
+
+        subgraph VPC["AWS VPC"]
+            subgraph PUBLIC["Public subnets"]
+                ALB["Internet-facing Application Load Balancer"]
+            end
+
+            subgraph PRIVATE["Private subnets"]
+                API["EC2 Auto Scaling · Dockerized Node.js API"]
+                DB["Amazon RDS for PostgreSQL"]
+                API -->|Reads and writes data| DB
+            end
+
+            ALB -->|Routes API requests| API
+        end
+    end
+
+    subgraph OPS["Security and monitoring"]
+        SM["AWS Secrets Manager"]
+        CW["Amazon CloudWatch"] -->|Alarm notifications| SNS["Amazon SNS"]
+    end
+
+    U -->|Loads dashboard| CF
+    U -->|Calls API| ALB
+
+    TF -.->|Provisions AWS resources| AWS
+    J -->|Uploads frontend build| S3
+    J -->|Invalidates cache| CF
+    SSM -->|Runs deployment command| API
+    API -->|Pulls published image| DH
+    API -->|Retrieves credentials| SM
+    API -->|Sends logs| CW
+
+    classDef user fill:#F8FAFC,stroke:#64748B,color:#0F172A
+    classDef provision fill:#EDE9FE,stroke:#7C3AED,color:#2E1065
+    classDef delivery fill:#DBEAFE,stroke:#2563EB,color:#172554
+    classDef runtime fill:#DCFCE7,stroke:#15803D,color:#14532D
+    classDef ops fill:#FEF3C7,stroke:#B45309,color:#451A03
+    classDef subnet fill:#E2E8F0,stroke:#475569,color:#1E293B
+
+    class U user
+    class TF provision
+    class GH,J,DH,SSM delivery
+    class CF,S3 runtime
+    class ALB,API,DB subnet
+    class SM,CW,SNS ops
+
+    style DELIVERY fill:#EFF6FF,stroke:#2563EB,color:#172554
+    style AWS fill:#F0FDF4,stroke:#15803D,color:#14532D
+    style VPC fill:#FFFFFF,stroke:#15803D,color:#14532D,stroke-dasharray:4 3
+    style PUBLIC fill:#F1F5F9,stroke:#475569,color:#1E293B,stroke-width:2px
+    style PRIVATE fill:#F1F5F9,stroke:#475569,color:#1E293B,stroke-width:2px
+    style OPS fill:#FFFBEB,stroke:#B45309,color:#451A03
+    style RuntimeSpacer opacity:0,font-size:20px
+```
 
 ## CI/CD
 
