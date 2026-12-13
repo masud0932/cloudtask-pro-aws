@@ -88,7 +88,7 @@ Security groups restrict traffic between the load balancer, application instance
 
 A GitHub webhook triggers the Jenkins pipeline. Jenkins builds and syncs the frontend to S3, then invalidates the CloudFront cache. It builds and publishes the backend image to Docker Hub and uses AWS Systems Manager Run Command to deploy the image to the EC2 application instances.
 
-![Jenkins pipeline execution](screenshots/jenkins-pipeline.png)
+![Jenkins pipeline execution](screenshots/jenkins-pipeline.jpg)
 
 ## Deployment verification
 
