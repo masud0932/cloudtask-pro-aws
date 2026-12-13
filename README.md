@@ -4,15 +4,90 @@ CloudTask Pro is a task management app for organizing projects, managing tasks, 
 
 ## Architecture
 
-![CloudTask Pro AWS architecture](screenshots/Architecture.png)
+## Architecture
 
-| Tier | Implementation |
-| --- | --- |
-| Frontend | CloudFront serves the React and Vite build from Amazon S3. |
-| Application | An Application Load Balancer routes API traffic to Docker containers on EC2 instances in an Auto Scaling group. |
-| Data | The API connects to Amazon RDS for PostgreSQL in private subnets. |
+```mermaid
+flowchart TB
+    subgraph INFRA["Infrastructure as Code"]
+        direction LR
+        TF["Terraform<br/>Development environment"]
+        IAM["AWS IAM<br/>Roles and policies"]
+        TF -.->|Defines| IAM
+    end
 
-Security groups restrict traffic between the load balancer, application instances, and database. AWS Secrets Manager stores runtime credentials, while IAM roles control access to secrets and deployment operations. CloudWatch provides logs, metrics, and alarms, with SNS delivering notifications.
+    subgraph CICD["CI/CD and deployment"]
+        direction LR
+        GitHub["GitHub repository"]
+        Jenkins["Jenkins on EC2"]
+        Hub["Docker Hub"]
+        SSM["AWS Systems Manager<br/>Run Command"]
+
+        GitHub -->|Push webhook| Jenkins
+        Jenkins -->|Publishes API image| Hub
+        Jenkins -->|Starts deployment| SSM
+    end
+
+    subgraph APP["Application runtime"]
+        direction TB
+        Browser["User browser"]
+        CF["Amazon CloudFront"]
+        S3["Amazon S3<br/>React and Vite frontend"]
+
+        subgraph VPC["AWS VPC"]
+            direction TB
+            ALB["Public Application Load Balancer"]
+            EC2["EC2 Auto Scaling group<br/>Dockerized Node.js and Express API"]
+            RDS["Amazon RDS for PostgreSQL<br/>Private subnets"]
+
+            ALB -->|Routes API requests| EC2
+            EC2 -->|Reads and writes data| RDS
+        end
+
+        Browser -->|Loads dashboard| CF
+        CF -->|Fetches static files| S3
+        Browser -->|Calls API| ALB
+    end
+
+    subgraph OPS["Security and observability"]
+        direction LR
+        Secrets["AWS Secrets Manager"]
+        CW["Amazon CloudWatch"]
+        SNS["Amazon SNS"]
+        CW -->|Sends alarm notifications| SNS
+    end
+
+    TF -.->|Provisions networking and compute| VPC
+    TF -.->|Provisions distribution| CF
+    TF -.->|Provisions frontend bucket| S3
+    TF -.->|Configures alarms| CW
+    IAM -.->|Grants deployment access| Jenkins
+    IAM -.->|Grants runtime access| EC2
+
+    Jenkins -->|Uploads frontend build| S3
+    Jenkins -->|Invalidates cache| CF
+    SSM -->|Runs deployment command| EC2
+    EC2 -->|Pulls API image| Hub
+
+    EC2 -->|Retrieves runtime credentials| Secrets
+    EC2 -->|Sends logs| CW
+    ALB -->|Publishes target metrics| CW
+
+    classDef infra fill:#EDE9FE,stroke:#7C3AED,color:#2E1065,stroke-width:1.5px
+    classDef delivery fill:#DBEAFE,stroke:#2563EB,color:#172554,stroke-width:1.5px
+    classDef runtime fill:#D1FAE5,stroke:#059669,color:#022C22,stroke-width:1.5px
+    classDef ops fill:#FEF3C7,stroke:#B45309,color:#451A03,stroke-width:1.5px
+
+    class TF,IAM infra
+    class GitHub,Jenkins,Hub,SSM delivery
+    class Browser,CF,S3,ALB,EC2,RDS runtime
+    class Secrets,CW,SNS ops
+
+    style INFRA fill:#F5F3FF,stroke:#7C3AED,color:#2E1065
+    style CICD fill:#EFF6FF,stroke:#2563EB,color:#172554
+    style APP fill:#ECFDF5,stroke:#059669,color:#022C22
+    style VPC fill:#F0FDFA,stroke:#0F766E,color:#134E4A,stroke-dasharray:5 3
+    style OPS fill:#FFFBEB,stroke:#B45309,color:#451A03
+```
 
 ## CI/CD
 
