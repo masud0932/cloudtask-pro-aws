@@ -45,5 +45,5 @@ Open the dashboard at <http://localhost:80>. The backend runs at <http://localho
 | [Terraform environment](terraform/environments/dev) | AWS infrastructure provisioning |
 | [Deployment guide](docs/deployment.md) | Terraform, Jenkins, validation, monitoring, and cleanup |
 | [Troubleshooting guide](docs/troubleshooting.md) | Build, deployment, configuration, and database issues resolved during implementation |
-| [Dashboard screenshot](screenshots/frontend-dashboard.png) | The running task management interface |
+| [Dashboard screenshot](screenshots/frontend-dashboard.jpg) | The running task management interface |
 
