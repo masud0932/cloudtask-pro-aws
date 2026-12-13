@@ -88,12 +88,66 @@ flowchart TB
     style VPC fill:#F0FDFA,stroke:#0F766E,color:#134E4A,stroke-dasharray:5 3
     style OPS fill:#FFFBEB,stroke:#B45309,color:#451A03
 ```
+## Architecture
+
+### Application traffic
+
+The browser loads the React dashboard through CloudFront and calls the Node.js API through the load balancer.
+
+```mermaid
+flowchart TD
+    User["User browser"]
+    CF["CloudFront"]
+    S3["S3 · React dashboard"]
+    ALB["Application Load Balancer"]
+    API["EC2 Auto Scaling · Node.js API"]
+    DB["RDS PostgreSQL · Private subnets"]
+
+    User -->|Loads dashboard| CF --> S3
+    User -->|Calls API| ALB --> API --> DB
+
+    classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#172554
+    classDef backend fill:#D1FAE5,stroke:#059669,color:#022C22
+    classDef database fill:#FEF3C7,stroke:#B45309,color:#451A03
+
+    class CF,S3 frontend
+    class ALB,API backend
+    class DB database
+```
+
+**Terraform** provisions the AWS infrastructure. The API retrieves credentials from **Secrets Manager**, and **CloudWatch** monitors the deployment and sends alarm notifications through **SNS**.
+
+### Deployment pipeline
+
+A push to GitHub triggers Jenkins. The pipeline builds the frontend and backend, then deploys each to its AWS destination.
+
+```mermaid
+flowchart TD
+    GitHub["GitHub push"] --> Jenkins["Jenkins pipeline"]
+
+    Jenkins -->|Frontend build| S3["S3 · Upload files"]
+    S3 --> CF["CloudFront · Invalidate cache"]
+
+    Jenkins -->|Backend image| Hub["Docker Hub · Publish image"]
+    Hub --> SSM["AWS Systems Manager · Run deployment"]
+    SSM --> EC2["EC2 · Pull image and restart API container"]
+
+    classDef trigger fill:#EDE9FE,stroke:#7C3AED,color:#2E1065
+    classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#172554
+    classDef backend fill:#D1FAE5,stroke:#059669,color:#022C22
+
+    class GitHub,Jenkins trigger
+    class S3,CF frontend
+    class Hub,SSM,EC2 backend
+```
+
+See the [deployment guide](docs/deployment.md) for provisioning, Jenkins setup, and verification.
 
 ## CI/CD
 
 A GitHub webhook triggers the Jenkins pipeline. Jenkins builds and syncs the frontend to S3, then invalidates the CloudFront cache. It builds and publishes the backend image to Docker Hub and uses AWS Systems Manager Run Command to deploy the image to the EC2 application instances.
 
-![Jenkins pipeline execution](screenshots/jenkins-pipeline.png)
+![Jenkins pipeline execution](screenshots/jenkins-pipeline.jpg)
 
 ## Deployment verification
 
