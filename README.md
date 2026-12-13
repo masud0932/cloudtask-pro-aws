@@ -151,7 +151,7 @@ flowchart TB
     style PUBLIC fill:#F1F5F9,stroke:#475569,color:#1E293B,stroke-width:2px
     style PRIVATE fill:#F1F5F9,stroke:#475569,color:#1E293B,stroke-width:2px
     style OPS fill:#FFFBEB,stroke:#B45309,color:#451A03
-    style RuntimeSpacer opacity:0,font-size:20px
+    style RuntimeSpacer opacity:0,font-size:40px
 ```
 
 ## CI/CD
