@@ -271,18 +271,22 @@ flowchart TB
     classDef delivery fill:#DBEAFE,stroke:#2563EB,color:#172554
     classDef runtime fill:#DCFCE7,stroke:#15803D,color:#14532D
     classDef ops fill:#FEF3C7,stroke:#B45309,color:#451A03
+    classDef publicSubnet fill:#FFE4E6,stroke:#BE123C,color:#881337
+    classDef privateSubnet fill:#E2E8F0,stroke:#475569,color:#1E293B
 
     class U user
     class TF provision
     class GH,J,DH,SSM delivery
-    class CF,S3,ALB,API,DB runtime
+    class CF,S3 runtime
+    class ALB publicSubnet
+    class API,DB privateSubnet
     class SM,CW,SNS ops
 
     style DELIVERY fill:#EFF6FF,stroke:#2563EB,color:#172554
     style AWS fill:#F0FDF4,stroke:#15803D,color:#14532D
     style VPC fill:#FFFFFF,stroke:#15803D,color:#14532D,stroke-dasharray:4 3
-    style PUBLIC fill:#F0FDFA,stroke:#0D9488,color:#134E4A
-    style PRIVATE fill:#ECFDF5,stroke:#047857,color:#064E3B
+    style PUBLIC fill:#FFF1F2,stroke:#BE123C,color:#881337,stroke-width:2px
+    style PRIVATE fill:#F1F5F9,stroke:#475569,color:#1E293B,stroke-width:2px
     style OPS fill:#FFFBEB,stroke:#B45309,color:#451A03
 ```
 
